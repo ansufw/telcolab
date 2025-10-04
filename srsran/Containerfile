@@ -1,0 +1,23 @@
+# srsran/Containerfile
+FROM ubuntu:22.04
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y \
+    build-essential cmake git libfftw3-dev libmbedtls-dev \
+    libboost-program-options-dev libconfig++-dev \
+    libsctp-dev libzmq3-dev \
+    iproute2 net-tools pkg-config python3 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt
+
+RUN git clone https://github.com/srsran/srsRAN_4G.git srsran4g
+
+WORKDIR /opt/srsran4g
+RUN mkdir -p build && cd build && cmake .. && make -j$(nproc) && make install
+
+RUN ldconfig
+
+RUN mkdir -p /config
+
+ENTRYPOINT ["/bin/bash", "-lc"]

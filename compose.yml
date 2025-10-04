@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  srsepc:
+    build:
+      context: ./srsran
+      dockerfile: Containerfile
+    container_name: srsepc
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ./srsran/config/srsepc.conf:/config/epc.conf:ro
+      - ./srsran/config/user_db.csv:/config/user_db.csv:ro
+    command: "srsepc /config/srsepc.conf --spgw.sgi_if_name=lo --spgw.sgi_if_addr=172.16.0.1"
+    networks:
+      ran-net:
+        ipv4_address: 192.168.201.1
+
+  srsenb:
+    build:
+      context: ./srsran
+      dockerfile: Containerfile
+    container_name: srsenb
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      - srsepc
+    volumes:
+      - ./srsran/config/enb.conf:/config/enb.conf:ro
+    command: "srsenb /config/enb.conf"
+    networks:
+      ran-net:
+        ipv4_address: 192.168.201.2
+
+  srsue:
+    build:
+      context: ./srsran
+      dockerfile: Containerfile
+    container_name: srsue
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      - srsenb
+    volumes:
+      - ./srsran/config/ue.conf:/config/ue.conf:ro
+    command: "srsue /config/ue.conf"
+    networks:
+      ran-net:
+        ipv4_address: 192.168.201.3
+
+networks:
+  ran-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 192.168.201.0/24
